@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switchboard 408 · Hotel Meridian Night Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@twilio/voice-sdk@2/dist/twilio.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="crest serif">408</div>
+      <div>
+        <h1 class="serif">SWITCHBOARD 408</h1>
+        <div class="brand-sub mono">Hotel Meridian · 02:14 AM · Twilio Conversation Relay + ElevenLabs v4</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <div id="phonePill" class="phone-pill mono">
+        <span id="statusLamp" class="lamp-dot amber"></span>
+        <span id="phoneLabel">Loading line…</span>
+      </div>
+      <button id="browserCallBtn" class="btn btn-primary" disabled>
+        <span>Call Live in Browser</span>
+      </button>
+      <button id="hangupBtn" class="btn btn-danger" style="display:none;">
+        <span>Hang Up</span>
+      </button>
+      <button id="simStartBtn" class="btn">
+        <span>Start Simulator Call</span>
+      </button>
+      <button id="resetBtn" class="btn btn-sm">
+        <span>Reset Case</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- LEFT: SWITCHBOARD JACKS + DTMF KEYPAD -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title mono">Live Patch Board · 1 Call, 4 Voices</span>
+        <span id="callBadge" class="mono" style="font-size:11px;color:var(--text-muted);">Call #0</span>
+      </div>
+      <div class="panel-body">
+        <div id="extensionList" class="extension-list"></div>
+
+        <div class="keypad-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="panel-title mono">DTMF Keypad</span>
+            <button id="interruptBtn" class="btn btn-danger btn-sm">Simulate Interrupt</button>
+          </div>
+          <div class="keypad-grid mono">
+            <button class="key-btn" data-digit="1"><span class="key-digit">1</span><span class="key-label">Viktor 410</span></button>
+            <button class="key-btn" data-digit="2"><span class="key-digit">2</span><span class="key-label">Nadia 412</span></button>
+            <button class="key-btn" data-digit="3"><span class="key-digit">3</span><span class="key-label">Security</span></button>
+            <button class="key-btn" data-digit="*"><span class="key-digit">*</span><span class="key-label">Clue Recap</span></button>
+            <button class="key-btn" data-digit="0"><span class="key-digit">0</span><span class="key-label">Marge Desk</span></button>
+            <button class="key-btn" data-digit="#"><span class="key-digit">#</span><span class="key-label">Accuse</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: EVIDENCE BOARD + LIVE TRANSCRIPT -->
+    <section style="display:flex;flex-direction:column;gap:18px;">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title mono">Evidence Board · The Room 408 Vermeer</span>
+          <span id="clueCounter" class="mono" style="font-size:12px;color:var(--brass-bright);">0 / 4 Clues Pinned</span>
+        </div>
+        <div class="panel-body">
+          <div id="solvedBanner" class="banner-solved" style="display:none;"></div>
+          <div class="stats-strip mono">
+            <div class="stat-box">
+              <div id="statCalls" class="stat-val">0</div>
+              <div class="stat-lbl">Calls</div>
+            </div>
+            <div class="stat-box">
+              <div id="statSwitches" class="stat-val">0</div>
+              <div class="stat-lbl">Voice Swaps</div>
+            </div>
+            <div class="stat-box">
+              <div id="statInterrupts" class="stat-val">0</div>
+              <div class="stat-lbl">Interrupts</div>
+            </div>
+            <div class="stat-box">
+              <div id="statClues" class="stat-val">0/4</div>
+              <div class="stat-lbl">Clues</div>
+            </div>
+          </div>
+          <div id="cluesGrid" class="clues-grid"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title mono">Live Wire Transcript</span>
+          <label class="mono" style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="sfxToggle" checked /> Play Phone SFX
+          </label>
+        </div>
+        <div class="panel-body">
+          <div id="wireLog" class="wire-log"></div>
+
+          <form id="simForm" class="composer">
+            <input id="simInput" type="text" placeholder="Speak to the active extension (or press 1, 2, 3 to switch lines)…" autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+
+          <div class="quick-chips mono">
+            <button class="chip" data-prompt="Patch me to Officer Ray at Security">Patch to Security</button>
+            <button class="chip" data-prompt="Check the Room 408 keycard door logs and why you left the cameras">Ask Ray for 1:47 AM log</button>
+            <button class="chip" data-prompt="Viktor, the keycard log shows someone entered 408 at 1:47 AM. What did you really see in the hallway?">Press Viktor</button>
+            <button class="chip" data-prompt="Nadia, Master Card 04 opened 408 at 1:47 AM and Viktor saw your green scarf with two espresso cups!">Confront Nadia</button>
+            <button class="chip" data-prompt="Marge, I formally accuse Nadia Laurent of drugging Arthur Vance and hiding the Vermeer in the basement freight locker.">Accuse Nadia</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: LIVE TWILIO CONVERSATION RELAY TELEMETRY + CALL WATCHER -->
+    <section class="telemetry-col" style="display:flex;flex-direction:column;gap:18px;">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title mono">ConversationRelay Wire</span>
+          <select id="callerSelect" class="caller-select mono" title="Watch a live phone call or simulator line">
+            <option value="">My Session</option>
+          </select>
+        </div>
+        <div class="panel-body">
+          <div id="telemetryFeed" class="telemetry-feed mono"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title mono">Hall of Detectives</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);">Cross-Call Persistent</span>
+        </div>
+        <div class="panel-body" id="leaderboardBox">
+          <div style="font-size:12px;color:var(--text-muted);">No cases cracked yet. Be the first detective on the board.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
